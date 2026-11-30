@@ -44,8 +44,27 @@ const datosListos = () => estado.nombre.length >= 3 && estado.ciclo.length >= 2;
 // El aula de Emprendimiento requiere aprobación de jefatura de estudios
 const requiereAprobacion = (recurso) => !!(estado.cfg.recursos.find((r) => r.id === recurso) || {}).aprobacion;
 
+// Bloqueo temporal del aula en esa fecha (mantenimiento…), o undefined
+const bloqueoDe = (recurso, fecha) => (estado.cfg.bloqueos || [])
+  .find((b) => b.recurso === recurso && fecha >= b.desde && fecha <= b.hasta);
+// Bloqueo vigente o futuro de un aula (para avisar al elegirla)
+const bloqueoPendiente = (recurso) => (estado.cfg.bloqueos || [])
+  .find((b) => b.recurso === recurso && b.hasta >= estado.cfg.hoy);
+const textoBloqueo = (b) => `${b.motivo} · no se puede reservar hasta el ${fmtNum(b.hasta)}`;
+
 function actualizarAviso() {
-  $('#avisoAula').classList.toggle('oculto', !requiereAprobacion(estado.aula));
+  const avisos = [];
+  const b = bloqueoPendiente(estado.aula);
+  if (b) {
+    avisos.push(el('div', {}, el('b', {}, `${nombreAula(estado.aula)}: ${b.motivo.toLowerCase()}.`),
+      ` No se puede reservar del ${fmtNum(b.desde)} al ${fmtNum(b.hasta)}. A partir de esa fecha vuelve a estar disponible.`));
+  }
+  if (requiereAprobacion(estado.aula)) {
+    avisos.push(el('div', {}, el('b', {}, 'Emprendimiento requiere aprobación.'),
+      ' Necesita la aprobación verbal de jefatura de estudios. Puedes reservarla, pero quedará como «Pendiente de aprobación» hasta que jefatura la confirme.'));
+  }
+  $('#avisoAula').replaceChildren(...avisos);
+  $('#avisoAula').classList.toggle('oculto', !avisos.length);
 }
 
 function leerLS(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -76,6 +95,8 @@ function primerDiaReservable(desde) {
 
 // Motivo por el que no se puede elegir esta hora, o null si se puede
 function motivoBloqueo(fecha, f, recurso, ord) {
+  const b = bloqueoDe(recurso, fecha);
+  if (b) return `${nombreAula(recurso)}: ${textoBloqueo(b).toLowerCase()}.`;
   const ocup = ocupantes(fecha, f.id, recurso);
   if (ocup.some(esMio)) return 'Ya tienes esta hora reservada.';
   for (const r of estado.cfg.recursos) {
@@ -119,6 +140,7 @@ function sincronizarCarrito() {
   for (const [k, it] of [...estado.carrito]) {
     const ocup = ocupantes(it.fecha, it.franja, it.recurso);
     const bloqueada = franjaPasada(it.fecha, franjaPorId(estado.cfg, it.franja))
+      || !!bloqueoDe(it.recurso, it.fecha)
       || ocup.some(esMio)
       || (!esCarro(it.recurso) ? ocup.length > 0 : libres(it.fecha, it.franja, it.recurso) < it.ordenadores);
     if (bloqueada) { estado.carrito.delete(k); quitadas.push(it); }
@@ -213,7 +235,9 @@ function pintarAulas() {
     class: 'aula-btn',
     'aria-checked': r.id === estado.aula ? 'true' : 'false',
     onclick: () => elegirAula(r.id),
-  }, el('span', {}, r.nombre), r.aprobacion ? el('small', {}, 'Requiere aprobación') : null)));
+  }, el('span', {}, r.nombre),
+  bloqueoPendiente(r.id) ? el('small', { class: 'nota-bloqueo' }, `Mantenimiento hasta ${fmtNum(bloqueoPendiente(r.id).hasta)}`) : null,
+  r.aprobacion ? el('small', {}, 'Requiere aprobación') : null)));
 }
 
 function elegirAula(id) {
@@ -254,9 +278,12 @@ function pintarCalendario() {
       if (enCarrito.has(iso)) cls.push('marcado');
       if (iso === estado.cfg.hoy) cls.push('hoy');
       const reservable = diaReservable(iso);
-      const nivel = reservable ? nivelDia(iso) : 0;
+      const bloq = reservable ? bloqueoDe(estado.aula, iso) : null;
+      const nivel = reservable && !bloq ? nivelDia(iso) : 0;
+      if (bloq) cls.push('bloqueado');
       if (nivel) cls.push(`ocup-${nivel}`);
-      const texto = `${fmtLargo(iso)}${reservable ? `, ${TEXTO_NIVEL[nivel]}` : ''}${enCarrito.has(iso) ? ', con horas elegidas' : ''}`;
+      const estadoDia = bloq ? bloq.motivo.toLowerCase() : TEXTO_NIVEL[nivel];
+      const texto = `${fmtLargo(iso)}${reservable ? `, ${estadoDia}` : ''}${enCarrito.has(iso) ? ', con horas elegidas' : ''}`;
       nodos.push(el('button', {
         type: 'button',
         class: cls.join(' '),
@@ -288,6 +315,10 @@ function filaHora(fecha, f, recurso) {
 
   if (franjaPasada(fecha, f)) return fila('pasada', hora, 'Hora ya pasada');
 
+  // Aula bloqueada (mantenimiento): se ven las reservas que ya había, pero no se puede elegir
+  const b = bloqueoDe(recurso, fecha);
+  if (b && !ocup.length) return fila('bloqueada', hora, textoBloqueo(b));
+
   if (!esCarro(recurso)) {
     if (mia) return mia.estado === 'pendiente'
       ? fila('pendiente', hora, 'Tu reserva · pendiente de aprobación')
@@ -302,6 +333,7 @@ function filaHora(fecha, f, recurso) {
 
   if (mia) return fila('mia', hora, [`Tu reserva · ${mia.ordenadores} ord.`, ...otros]);
   const q = libres(fecha, f.id, recurso);
+  if (b) return fila('bloqueada', hora, [textoBloqueo(b), ...otros]);
   if (elegida) return fila('sel', hora, [`✓ ${elegida.ordenadores} ord. elegidos · pulsa para quitar`, ...otros], alPulsar);
   if (q < estado.ordenadores) return fila('llena', hora, [`Sin ordenadores suficientes (quedan ${q})`, ...otros]);
   return fila('libre', hora, [`Libres ${q} de ${capacidad()} · pulsa para elegir ${estado.ordenadores}`, ...otros], alPulsar);

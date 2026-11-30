@@ -152,6 +152,20 @@ function estadoPara(string $recurso): string
     return 'aprobada';
 }
 
+// Bloqueo temporal (config.php) que afecta a ese aula en esa fecha, o null
+function bloqueo(string $recurso, string $fecha): ?array
+{
+    foreach (BLOQUEOS as $b) {
+        if ($b['recurso'] === $recurso && $fecha >= $b['desde'] && $fecha <= $b['hasta']) return $b;
+    }
+    return null;
+}
+
+function falloBloqueo(string $recurso, array $b): never
+{
+    fallo(nombreRecurso($recurso) . ': ' . mb_strtolower($b['motivo']) . ' del ' . fmtFecha($b['desde']) . ' al ' . fmtFecha($b['hasta']) . '. No se puede reservar en esas fechas.');
+}
+
 // Convierte el campo 'propia' de SQL (0/1) en booleano
 function marcarPropias(array $filas): array
 {
@@ -332,6 +346,7 @@ try {
                 'maxDias' => MAX_DIAS,
                 'maxHoras' => MAX_HORAS_POR_RECURSO,
                 'carroOrdenadores' => CARRO_ORDENADORES,
+                'bloqueos' => BLOQUEOS,
                 'contacto' => ['email' => CONTACTO_EMAIL, 'nombre' => CONTACTO_NOMBRE],
                 'hoy' => date('Y-m-d'),
                 'hora' => date('H:i'),
@@ -391,6 +406,7 @@ try {
                 $franja = franjaValida($it['franja'] ?? '');
                 $recurso = recursoValido($it['recurso'] ?? '')['id'];
                 if (!esLaborable($fecha)) fallo('Solo se puede reservar de lunes a viernes.');
+                if ($b = bloqueo($recurso, $fecha)) falloBloqueo($recurso, $b);
                 if (franjaPasada($fecha, $franja)) {
                     fallo('La hora ' . horaFranja($franja['id']) . ' del ' . fmtFecha($fecha) . ' ya ha pasado.');
                 }
@@ -492,6 +508,9 @@ try {
             $recurso = recursoValido($in['recurso'] ?? '')['id'];
             if (!esLaborable($fecha)) fallo('Solo se puede reservar de lunes a viernes.');
             if (franjaPasada($fecha, $franja)) fallo('Esa hora ya ha pasado.');
+            // Mover una reserva a un aula bloqueada no se permite; quedarse donde estaba, sí
+            $sinMover = $actual['recurso'] === $recurso && $actual['fecha'] === $fecha;
+            if (!$sinMover && ($b = bloqueo($recurso, $fecha))) falloBloqueo($recurso, $b);
             $ord = ordenadoresValidos($recurso, $in['ordenadores'] ?? 1);
             $ciclo = limpiarTexto($in['ciclo'] ?? $actual['ciclo'], 2, 40, 'tu ciclo');
             $clave = $actual['nombre_clave'];

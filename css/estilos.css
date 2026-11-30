@@ -148,6 +148,13 @@ main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 18px 16
 .leyenda-ocup i.ocup-3 { background: #f6d3d9; border-color: #e3a5b0; }
 .leyenda-ocup i.punto { width: 8px; height: 8px; border: 0; border-radius: 50%; background: var(--verde); }
 
+/* Aula bloqueada temporalmente (mantenimiento) */
+.cal-dia.bloqueado:not(.activo) { background: repeating-linear-gradient(135deg, #eef1f4, #eef1f4 5px, #e0e5ea 5px, #e0e5ea 10px); border-color: #d5dbe2; color: #7d8791; }
+.leyenda-ocup i.bloq { background: repeating-linear-gradient(135deg, #eef1f4, #eef1f4 3px, #cfd6dd 3px, #cfd6dd 6px); border-color: #d5dbe2; }
+.fila.bloqueada { background: repeating-linear-gradient(135deg, #f4f6f8, #f4f6f8 6px, #eceff3 6px, #eceff3 12px); border-color: #e3e7ec; color: var(--texto-suave); }
+.aula-btn small.nota-bloqueo { color: #8a3a00; }
+.aula-btn[aria-checked="true"] small.nota-bloqueo { color: #ffd9b8; }
+
 /* Aulas como botones */
 .campo.ancho { grid-column: 1 / -1; }
 .campo-titulo { font-weight: 600; font-size: .86rem; }

@@ -7,8 +7,19 @@ date_default_timezone_set('Atlantic/Canary');
 const DB_PATH = __DIR__ . '/../data/reservas.sqlite';
 
 // Contraseña de la zona de administración (se compara con password_verify)
-// ADMIN_PASSWORD_HASH está en secreto.php (no se sube a git). Ver secreto.ejemplo.php.
-require __DIR__ . '/secreto.php';
+// ADMIN_PASSWORD_HASH está en secreto.php (no se sube a git; ver secreto.ejemplo.php).
+// En el servidor vive fuera de la carpeta web: /var/www/data/reservadeaulas/secreto.php.
+// En una copia local de desarrollo puede estar en api/secreto.php.
+$rutaSecreto = null;
+foreach ([dirname(__DIR__, 3) . '/data/reservadeaulas/secreto.php', __DIR__ . '/secreto.php'] as $candidato) {
+    if (is_file($candidato)) { $rutaSecreto = $candidato; break; }
+}
+if ($rutaSecreto === null) {
+    http_response_code(500);
+    exit('Falta secreto.php (ver api/secreto.ejemplo.php).');
+}
+require $rutaSecreto;
+unset($rutaSecreto, $candidato);
 
 const CONTACTO_EMAIL = 'fvazyan@canariaseducacion.es';
 const CONTACTO_NOMBRE = 'Coordinación TIC';
@@ -27,6 +38,12 @@ const RECURSOS = [
     ['id' => 'CARRO', 'nombre' => 'Ordenadores de Carros', 'corto' => 'Carro'],
     // 'aprobacion' => true: las reservas quedan "pendiente" hasta que jefatura de estudios las apruebe
     ['id' => 'EMPR', 'nombre' => 'Emprendimiento', 'corto' => 'Empr.', 'aprobacion' => true],
+];
+
+// Bloqueos temporales: el profesorado no puede reservar el aula entre esas fechas (ambas incluidas).
+// La administración sí puede crear reservas. Las reservas ya hechas no se borran.
+const BLOQUEOS = [
+    ['recurso' => 'INF2', 'desde' => '2026-11-25', 'hasta' => '2026-12-31', 'motivo' => 'En mantenimiento'],
 ];
 
 // 'recreo' => true: se muestra pero no se puede reservar
