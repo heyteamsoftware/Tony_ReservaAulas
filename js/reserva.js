@@ -18,6 +18,7 @@ const estado = {
   ocupMes: new Map(),   // fecha → { horas, ordenadores } del aula elegida (colores del calendario)
   misReservas: [],      // reservas hechas desde este equipo
   editando: null,       // id de la reserva que se está editando
+  preguntando: null,    // id de la reserva en la que se pregunta por incidencias
   enviando: false,
 };
 
@@ -240,6 +241,19 @@ function pintarAulas() {
   r.aprobacion ? el('small', {}, 'Requiere aprobación') : null)));
 }
 
+// ---------- plano 3D: dónde está el aula elegida ----------
+function actualizarPlano() {
+  const r = estado.cfg.recursos.find((x) => x.id === estado.aula);
+  const bloque = $('#bloquePlano');
+  if (!estado.cfg.plano || !r || !r.plano) { bloque.classList.add('oculto'); return; }
+  bloque.classList.remove('oculto');
+  // Solo cambia lo que va tras '#': el plano no se recarga, vuela al aula nueva
+  const destino = `${estado.cfg.plano}?integrado#${r.plano}`;
+  const marco = $('#marcoPlano');
+  if (marco.getAttribute('src') !== destino) marco.setAttribute('src', destino);
+  $('#abrirPlano').href = `${estado.cfg.plano}#${r.plano}`;
+}
+
 function elegirAula(id) {
   if (id === estado.aula) return;
   estado.aula = id;
@@ -247,6 +261,7 @@ function elegirAula(id) {
   pintarAulas();
   $('#campoOrd').classList.toggle('oculto', !esCarro(estado.aula));
   actualizarAviso();
+  actualizarPlano();
   cargarMes();
   irADia(estado.dia);
 }
@@ -385,25 +400,60 @@ function pintarCarrito() {
 }
 
 // ---------- mis reservas (este equipo) ----------
+const reservaPasada = (r) => franjaPasada(r.fecha, franjaPorId(estado.cfg, r.franja));
+// La hora de la reserva ya ha empezado (en curso o pasada): ya se puede avisar de incidencias
+const reservaEmpezada = (r) => reservaPasada(r)
+  || (r.fecha === estado.cfg.hoy && franjaPorId(estado.cfg, r.franja).inicio <= estado.cfg.hora);
+
 function pintarMis() {
-  const lista = estado.misReservas;
-  $('#numMis').textContent = lista.length;
-  $('#misVacio').classList.toggle('oculto', lista.length > 0);
-  $('#listaMis').replaceChildren(...lista.map(itemMis));
+  const proximas = estado.misReservas.filter((r) => !reservaPasada(r));
+  // Las ya pasadas, de la más reciente a la más antigua
+  const pasadas = estado.misReservas.filter(reservaPasada).reverse();
+  $('#numMis').textContent = proximas.length;
+  $('#misVacio').classList.toggle('oculto', proximas.length > 0);
+  $('#listaMis').replaceChildren(
+    ...proximas.map(itemMis),
+    ...(pasadas.length ? [el('li', { class: 'subtitulo-mis' }, `Ya pasadas (últimos ${estado.cfg.diasPasadas || 7} días)`)] : []),
+    ...pasadas.map(itemMis),
+  );
 }
 
 function itemMis(r) {
   if (estado.editando === r.id) return el('li', { class: 'item-mis editando' }, formularioEdicion(r));
+  const pasada = reservaPasada(r);
   const info = el('div', { class: 'info' },
     el('b', {}, `${fmtCorto(r.fecha)} · ${horaDe(r.franja)}`),
     el('span', { class: 'ayuda' }, `${nombreAula(r.recurso)}${esCarro(r.recurso) ? ` · ${r.ordenadores} ord.` : ''} · ${r.nombre} (${r.ciclo})${r.estado === 'pendiente' ? ' · PENDIENTE de aprobación' : ''}`));
-  // Una reserva cuya hora ya ha pasado no se puede cambiar ni quitar
-  if (franjaPasada(r.fecha, franjaPorId(estado.cfg, r.franja))) {
-    return el('li', { class: 'item-mis' }, info, el('span', { class: 'ayuda' }, 'Ya pasada'));
+  if (estado.preguntando === r.id) return el('li', { class: 'item-mis editando' }, info, preguntaIncidencia());
+
+  const botones = [];
+  if (reservaEmpezada(r)) {
+    botones.push(el('button', {
+      type: 'button', class: 'btn btn-secundario btn-peq',
+      onclick: () => { estado.preguntando = r.id; pintarMis(); },
+    }, 'Incidencias'));
   }
-  return el('li', { class: 'item-mis' }, info, el('div', { class: 'acciones-mis' },
-    el('button', { type: 'button', class: 'btn btn-secundario btn-peq', onclick: () => { estado.editando = r.id; pintarMis(); } }, 'Editar'),
-    el('button', { type: 'button', class: 'btn btn-peligro btn-peq', onclick: () => quitarReserva(r) }, 'Quitar')));
+  // Una reserva cuya hora ya ha pasado no se puede cambiar ni quitar
+  if (!pasada) {
+    botones.push(
+      el('button', { type: 'button', class: 'btn btn-secundario btn-peq', onclick: () => { estado.editando = r.id; pintarMis(); } }, 'Editar'),
+      el('button', { type: 'button', class: 'btn btn-peligro btn-peq', onclick: () => quitarReserva(r) }, 'Quitar'));
+  }
+  return el('li', { class: `item-mis${pasada ? ' pasada' : ''}` }, info, el('div', { class: 'acciones-mis' }, ...botones));
+}
+
+// Pregunta tras usar el aula: si hubo incidencia, abre la página de incidencias en otra pestaña
+function preguntaIncidencia() {
+  // Se cierra un instante después del clic para no interrumpir la apertura del enlace
+  const cerrar = (texto) => setTimeout(() => { estado.preguntando = null; pintarMis(); toast(texto); }, 0);
+  return el('div', { class: 'pregunta-incidencia' },
+    el('b', {}, '¿Hubo alguna incidencia en algún equipo?'),
+    el('div', { class: 'acciones-mis' },
+      el('a', {
+        class: 'btn btn-primario btn-peq', href: estado.cfg.incidencias, target: '_blank', rel: 'noopener',
+        onclick: () => cerrar('Se ha abierto la página de incidencias en otra pestaña.'),
+      }, 'Sí, avisar'),
+      el('button', { type: 'button', class: 'btn btn-secundario btn-peq', onclick: () => cerrar('Gracias por confirmarlo.') }, 'No, todo bien')));
 }
 
 function formularioEdicion(r) {
@@ -544,6 +594,7 @@ function iniciarEventos() {
   $('#campoOrd').classList.toggle('oculto', !esCarro(estado.aula));
   $('#ordenadores').max = cfg.carroOrdenadores;
   actualizarAviso();
+  actualizarPlano();
 
   estado.dia = primerDiaReservable(cfg.hoy);
   // El calendario abre en el mes del primer día disponible (puede ser el mes siguiente)

@@ -80,6 +80,7 @@ main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 18px 16
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   border: 1.5px solid transparent; border-radius: 10px; padding: 10px 16px; min-height: 44px;
   font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s;
+  text-decoration: none; /* los enlaces con forma de botón no van subrayados */
 }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn-primario { background: var(--azul); color: #fff; }
@@ -109,6 +110,9 @@ main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 18px 16
 .item-mis { flex-wrap: wrap; }
 .item-mis.editando { display: block; }
 .acciones-mis { display: flex; gap: 6px; flex: none; }
+.subtitulo-mis { list-style: none; font-size: .8rem; font-weight: 700; color: var(--texto-suave); text-transform: uppercase; letter-spacing: .04em; margin-top: 8px; }
+.item-mis.pasada { background: #f8fafc; }
+.pregunta-incidencia { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .editor { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .editor .acciones-mis { grid-column: 1 / -1; }
 .editor .aviso { grid-column: 1 / -1; margin: 0; }
@@ -245,3 +249,10 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: .9rem; }
   body { background: #fff; }
   .tarjeta { box-shadow: none; }
 }
+
+/* ---------- plano 3D: dónde está el aula elegida ---------- */
+.plano { grid-column: 1 / -1; margin-top: 14px; }
+.plano-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.plano-cabecera a { font-size: .85rem; font-weight: 600; }
+.plano iframe { display: block; width: 100%; height: 240px; border: 1px solid var(--gris); border-radius: 10px; background: #dedbd3; }
+.plano .ayuda { margin-top: 4px; font-size: .78rem; }

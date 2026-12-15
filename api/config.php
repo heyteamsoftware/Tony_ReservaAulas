@@ -24,6 +24,12 @@ unset($rutaSecreto, $candidato);
 const CONTACTO_EMAIL = 'fvazyan@canariaseducacion.es';
 const CONTACTO_NOMBRE = 'Coordinación TIC';
 
+// Página para avisar de incidencias en los equipos (ruta relativa al mismo servidor)
+const INCIDENCIAS_URL = '/Tony_incidencias/';
+
+// Días hacia atrás que se muestran en "Tus reservas" (para poder avisar de incidencias después de la clase)
+const DIAS_RESERVAS_PASADAS = 7;
+
 const MAX_DIAS = 5;              // días distintos por reserva
 const MAX_HORAS_POR_RECURSO = 3; // horas por aula y día, por persona
 
@@ -31,13 +37,17 @@ const MAX_HORAS_POR_RECURSO = 3; // horas por aula y día, por persona
 const CARRO_ID = 'CARRO';
 const CARRO_ORDENADORES = 30;
 
+// Plano 3D del centro (ruta relativa al mismo servidor). Cada aula indica su espacio en el plano
+// con 'plano' (el identificador de datos.js del proyecto Tony_Plano3D).
+const PLANO_URL = '/Tony_Plano3D/';
+
 const RECURSOS = [
-    ['id' => 'INF1',  'nombre' => 'Informática 1', 'corto' => 'Inf. 1'],
-    ['id' => 'INF2',  'nombre' => 'Informática 2', 'corto' => 'Inf. 2'],
-    ['id' => 'INF3',  'nombre' => 'Informática 3', 'corto' => 'Inf. 3'],
-    ['id' => 'CARRO', 'nombre' => 'Ordenadores de Carros', 'corto' => 'Carro'],
+    ['id' => 'INF1',  'nombre' => 'Informática 1', 'corto' => 'Inf. 1', 'plano' => 'p1-info1'],
+    ['id' => 'INF2',  'nombre' => 'Informática 2', 'corto' => 'Inf. 2', 'plano' => 'p1-info2'],
+    ['id' => 'INF3',  'nombre' => 'Informática 3', 'corto' => 'Inf. 3', 'plano' => 'p1-info3'],
+    ['id' => 'CARRO', 'nombre' => 'Ordenadores de Carros', 'corto' => 'Carro', 'plano' => 'p0-inst-elec'],
     // 'aprobacion' => true: las reservas quedan "pendiente" hasta que jefatura de estudios las apruebe
-    ['id' => 'EMPR', 'nombre' => 'Emprendimiento', 'corto' => 'Empr.', 'aprobacion' => true],
+    ['id' => 'EMPR', 'nombre' => 'Emprendimiento', 'corto' => 'Empr.', 'aprobacion' => true, 'plano' => 'p0-emprendimiento'],
 ];
 
 // Bloqueos temporales: el profesorado no puede reservar el aula entre esas fechas (ambas incluidas).

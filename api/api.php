@@ -347,6 +347,9 @@ try {
                 'maxHoras' => MAX_HORAS_POR_RECURSO,
                 'carroOrdenadores' => CARRO_ORDENADORES,
                 'bloqueos' => BLOQUEOS,
+                'incidencias' => INCIDENCIAS_URL,
+                'plano' => PLANO_URL,
+                'diasPasadas' => DIAS_RESERVAS_PASADAS,
                 'contacto' => ['email' => CONTACTO_EMAIL, 'nombre' => CONTACTO_NOMBRE],
                 'hoy' => date('Y-m-d'),
                 'hora' => date('H:i'),
@@ -382,11 +385,12 @@ try {
         }
 
         case 'GET mis': {
-            // Solo las reservas hechas desde este equipo
+            // Solo las reservas hechas desde este equipo: las próximas y las de los últimos días
+            // (estas últimas, para poder avisar de incidencias después de la clase)
             $equipo = hashEquipo();
             if (!$equipo) responder(['ok' => true, 'reservas' => []]);
             $st = db()->prepare('SELECT id, fecha, franja, recurso, nombre, ciclo, ordenadores, estado FROM reservas WHERE propietario = ? AND fecha >= ?');
-            $st->execute([$equipo, date('Y-m-d')]);
+            $st->execute([$equipo, date('Y-m-d', strtotime('-' . DIAS_RESERVAS_PASADAS . ' days'))]);
             responder(['ok' => true, 'reservas' => ordenar($st->fetchAll())]);
         }
 

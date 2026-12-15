@@ -50,6 +50,16 @@
           </div>
         </div>
 
+        <!-- Situación del aula elegida en el plano 3D del centro -->
+        <div class="plano oculto" id="bloquePlano">
+          <div class="plano-cabecera">
+            <span class="campo-titulo">Dónde está</span>
+            <a id="abrirPlano" href="#" target="_blank" rel="noopener">Abrir el plano completo ↗</a>
+          </div>
+          <iframe id="marcoPlano" title="Plano 3D del centro con el aula elegida resaltada" loading="lazy"></iframe>
+          <p class="ayuda">Gira la maqueta arrastrando y amplía con la rueda o con dos dedos.</p>
+        </div>
+
         <div id="avisoAula" class="aviso aviso-info oculto">
           <b>Emprendimiento requiere aprobación.</b> Necesita la aprobación verbal de jefatura de estudios. Puedes reservarla, pero quedará como «Pendiente de aprobación» hasta que jefatura la confirme.
         </div>
@@ -59,7 +69,7 @@
 
         <details class="mis" id="misReservas" open>
           <summary>Tus reservas desde este equipo (<span id="numMis">0</span>)</summary>
-          <p class="ayuda oculto" id="misVacio" style="margin-top:8px">Aún no tienes reservas hechas desde este equipo.</p>
+          <p class="ayuda oculto" id="misVacio" style="margin-top:8px">No tienes reservas próximas hechas desde este equipo.</p>
           <ul id="listaMis" class="lista-mis"></ul>
         </details>
 
