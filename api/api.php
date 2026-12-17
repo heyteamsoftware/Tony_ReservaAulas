@@ -163,7 +163,8 @@ function bloqueo(string $recurso, string $fecha): ?array
 
 function falloBloqueo(string $recurso, array $b): never
 {
-    fallo(nombreRecurso($recurso) . ': ' . mb_strtolower($b['motivo']) . ' del ' . fmtFecha($b['desde']) . ' al ' . fmtFecha($b['hasta']) . '. No se puede reservar en esas fechas.');
+    $hasta = $b['hasta'] >= '2099-01-01' ? 'nuevo aviso' : 'el ' . fmtFecha($b['hasta']);
+    fallo(nombreRecurso($recurso) . ': ' . mb_strtolower($b['motivo']) . ' hasta ' . $hasta . '. No se puede reservar.');
 }
 
 // Convierte el campo 'propia' de SQL (0/1) en booleano

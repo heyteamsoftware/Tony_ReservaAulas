@@ -54,6 +54,9 @@ const RECURSOS = [
 // La administración sí puede crear reservas. Las reservas ya hechas no se borran.
 const BLOQUEOS = [
     ['recurso' => 'INF2', 'desde' => '2026-11-25', 'hasta' => '2026-12-31', 'motivo' => 'En mantenimiento'],
+    // Hasta nuevo aviso (inventario): '2099-12-31' significa "sin fecha de fin"
+    ['recurso' => 'INF2', 'desde' => '2026-12-17', 'hasta' => '2099-12-31', 'motivo' => 'Bloqueada por inventario'],
+    ['recurso' => 'CARRO', 'desde' => '2026-12-17', 'hasta' => '2099-12-31', 'motivo' => 'Bloqueados por inventario'],
 ];
 
 // 'recreo' => true: se muestra pero no se puede reservar

@@ -51,14 +51,18 @@ const bloqueoDe = (recurso, fecha) => (estado.cfg.bloqueos || [])
 // Bloqueo vigente o futuro de un aula (para avisar al elegirla)
 const bloqueoPendiente = (recurso) => (estado.cfg.bloqueos || [])
   .find((b) => b.recurso === recurso && b.hasta >= estado.cfg.hoy);
-const textoBloqueo = (b) => `${b.motivo} · no se puede reservar hasta el ${fmtNum(b.hasta)}`;
+// Fecha de fin legible; '2099-12-31' significa "hasta nuevo aviso"
+const hastaTexto = (b) => (b.hasta >= '2099-01-01' ? 'nuevo aviso' : `el ${fmtNum(b.hasta)}`);
+const textoBloqueo = (b) => `${b.motivo} · no se puede reservar hasta ${hastaTexto(b)}`;
 
 function actualizarAviso() {
   const avisos = [];
   const b = bloqueoPendiente(estado.aula);
   if (b) {
     avisos.push(el('div', {}, el('b', {}, `${nombreAula(estado.aula)}: ${b.motivo.toLowerCase()}.`),
-      ` No se puede reservar del ${fmtNum(b.desde)} al ${fmtNum(b.hasta)}. A partir de esa fecha vuelve a estar disponible.`));
+      b.hasta >= '2099-01-01'
+        ? ' No se puede reservar hasta nuevo aviso.'
+        : ` No se puede reservar del ${fmtNum(b.desde)} al ${fmtNum(b.hasta)}. A partir de esa fecha vuelve a estar disponible.`));
   }
   if (requiereAprobacion(estado.aula)) {
     avisos.push(el('div', {}, el('b', {}, 'Emprendimiento requiere aprobación.'),
@@ -237,7 +241,7 @@ function pintarAulas() {
     'aria-checked': r.id === estado.aula ? 'true' : 'false',
     onclick: () => elegirAula(r.id),
   }, el('span', {}, r.nombre),
-  bloqueoPendiente(r.id) ? el('small', { class: 'nota-bloqueo' }, `Mantenimiento hasta ${fmtNum(bloqueoPendiente(r.id).hasta)}`) : null,
+  bloqueoPendiente(r.id) ? el('small', { class: 'nota-bloqueo' }, `${bloqueoPendiente(r.id).motivo} · hasta ${hastaTexto(bloqueoPendiente(r.id))}`) : null,
   r.aprobacion ? el('small', {}, 'Requiere aprobación') : null)));
 }
 
